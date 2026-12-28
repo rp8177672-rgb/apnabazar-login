@@ -16,7 +16,7 @@
     input { width: 92%; padding: 12px; margin-top: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; }
     .divider { margin: 18px 0; color: #888; font-size: 13px; }
     #otpSection { display: none; }
-    #msg { margin-top: 12px; font-size: 14px; color: #d32f2f; font-weight: bold; }
+    #msg { margin-top: 12px; font-size: 14px; color: #d32f2f; font-weight: bold; word-wrap: break-word; }
   </style>
 </head>
 <body>
@@ -30,7 +30,7 @@
 
   <input type="tel" id="phone" maxlength="10" placeholder="10 ankon ka Mobile Number" />
   <button class="btn btn-blue" id="sendBtn" onclick="sendOTP()">Send OTP</button>
-  <div id="recaptcha-container" style="margin-top:10px;"></div>
+  <div id="recaptcha-container" style="margin-top:10px; display:flex; justify-content:center;"></div>
 
   <div id="otpSection">
     <input type="number" id="otp" placeholder="6 ankon ka OTP dalein" />
@@ -45,7 +45,7 @@
 <script>
   const firebaseConfig = {
     apiKey: "AIzaSyA5JiR-PJrRRMsDtOarzlaVxns17SvkL18",
-    authDomain: "apna-bazar-88729.firebaseapp.com",
+    authDomain: "https://firebaseapp.com",
     databaseURL: "https://firebaseio.com",
     projectId: "apna-bazar-88729",
     storageBucket: "apna-bazar-88729.firebasestorage.app",
@@ -57,22 +57,19 @@
 
   function sendSuccessToApp(userInfo) {
     document.getElementById("msg").style.color = "green";
-    document.getElementById("msg").innerText = "Login Safal! Aage badh rahe hain...";
+    document.getElementById("msg").innerText = "Login Safal: " + userInfo;
     if (window.AppInventor) {
       window.AppInventor.setWebViewString("SUCCESS:" + userInfo);
     }
   }
 
-  auth.getRedirectResult().then((result) => {
-    if (result && result.user) { sendSuccessToApp(result.user.email); }
-  }).catch((error) => { document.getElementById("msg").innerText = error.message; });
-
   function googleLogin() {
+    document.getElementById("msg").innerText = "Google khul raha hai...";
     const provider = new firebase.auth.GoogleAuthProvider();
-    auth.signInWithRedirect(provider);
+    auth.signInWithPopup(provider)
+      .then((result) => { sendSuccessToApp(result.user.email); })
+      .catch((error) => { document.getElementById("msg").innerText = "Error: " + error.message; });
   }
-
-  window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', { 'size': 'invisible' });
 
   function sendOTP() {
     const num = document.getElementById("phone").value.trim();
@@ -81,6 +78,9 @@
       return;
     }
     document.getElementById("msg").innerText = "OTP bheja ja raha hai...";
+    if (!window.recaptchaVerifier) {
+      window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', { 'size': 'normal' });
+    }
     auth.signInWithPhoneNumber("+91" + num, window.recaptchaVerifier)
       .then((confirmationResult) => {
         window.confirmationResult = confirmationResult;
@@ -90,7 +90,7 @@
       })
       .catch((error) => {
         document.getElementById("msg").style.color = "#d32f2f";
-        document.getElementById("msg").innerText = error.message;
+        document.getElementById("msg").innerText = "Error: " + error.message;
       });
   }
 
